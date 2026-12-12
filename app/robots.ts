@@ -4,7 +4,11 @@ function getSiteUrl(): string {
   const raw = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
   if (!raw) return "http://localhost:3000";
   try {
-    return new URL(raw).origin;
+    const parsed = new URL(raw);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.origin;
+    }
+    return "http://localhost:3000";
   } catch {
     return "http://localhost:3000";
   }

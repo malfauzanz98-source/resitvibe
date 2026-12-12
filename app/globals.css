@@ -44,6 +44,13 @@
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
@@ -158,9 +165,9 @@
   }
 
   .receipt-heading {
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.1em;
     line-height: 1.2;
     text-transform: uppercase;
   }

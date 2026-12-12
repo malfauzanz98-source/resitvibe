@@ -61,6 +61,18 @@ function formatMoney(amount: number): string {
   return `$${amount.toFixed(2)}`;
 }
 
+async function waitForFonts(): Promise<void> {
+  if (typeof document === "undefined" || !document.fonts?.ready) return;
+  try {
+    await Promise.race([
+      document.fonts.ready,
+      new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+    ]);
+  } catch {
+    // Proceed with export even if FontFaceSet readiness rejects in a WebView
+  }
+}
+
 export function CompareReceiptCard({
   receipt,
   themeId,
@@ -71,6 +83,7 @@ export function CompareReceiptCard({
   onRegenerate,
 }: CompareReceiptCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const exportingRef = useRef(false);
   const [localThemeId, setLocalThemeId] = useState<ReceiptThemeId>("classic");
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -96,6 +109,7 @@ export function CompareReceiptCard({
   }, [previewDataUrl]);
 
   const handleSelectTheme = (nextId: ReceiptThemeId) => {
+    setExportError(null);
     const nextTheme = RECEIPT_THEMES[nextId];
     if (nextTheme.isPro && !proUnlocked && onLockedThemeSelect) {
       onLockedThemeSelect(nextId);
@@ -109,14 +123,19 @@ export function CompareReceiptCard({
   };
 
   const handleSaveForStory = useCallback(async () => {
-    if (!cardRef.current || isExporting) return;
+    if (!cardRef.current || exportingRef.current) return;
 
+    exportingRef.current = true;
     setIsExporting(true);
     setExportError(null);
 
     try {
+      await waitForFonts();
+      if (!cardRef.current) return;
+
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2,
+        backgroundColor: theme.exportBgColor,
         cacheBust: true,
       });
       setPreviewDataUrl(dataUrl);
@@ -125,28 +144,40 @@ export function CompareReceiptCard({
         "Could not generate PNG preview. Please try again in a moment."
       );
     } finally {
+      exportingRef.current = false;
       setIsExporting(false);
     }
-  }, [isExporting]);
+  }, [theme.exportBgColor]);
 
   const handleDirectDownload = useCallback(() => {
     if (!previewDataUrl) return;
-    const link = document.createElement("a");
-    link.download = `resitvibe-${receipt.orderNumber.toLowerCase()}.png`;
-    link.href = previewDataUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    try {
+      const link = document.createElement("a");
+      link.download = `resitvibe-${receipt.orderNumber.toLowerCase()}.png`;
+      link.href = previewDataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch {
+      setExportError(
+        "Direct download was blocked by this browser. Long-press the preview image to save it."
+      );
+    }
   }, [previewDataUrl, receipt.orderNumber]);
+
+  const handleRegenerateClick = () => {
+    setExportError(null);
+    onRegenerate();
+  };
 
   const relationLabel =
     receipt.relation === "couple" ? "COUPLE AUDIT" : "BESTIE AUDIT";
 
   return (
-    <section className="flex w-full flex-col items-center gap-4">
+    <section className="flex w-full min-w-0 flex-col items-center gap-4">
       {/* Free & Pro Thermal Theme Switcher */}
       {!hideThemeSwitcher ? (
-        <div className="flex w-full flex-col gap-1.5">
+        <div className="flex w-full min-w-0 flex-col gap-1.5">
           <div className="flex items-center justify-between px-1">
             <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
               Paper Theme
@@ -173,7 +204,7 @@ export function CompareReceiptCard({
                   type="button"
                   onClick={() => handleSelectTheme(id)}
                   aria-pressed={isActive}
-                  className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition-all active:scale-[0.98] ${
+                  className={`flex min-h-11 min-w-0 items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition-all active:scale-[0.98] ${
                     isActive
                       ? "border-foreground bg-foreground text-background shadow-xs"
                       : "border-border-subtle bg-surface text-foreground hover:border-foreground/40"
@@ -219,7 +250,8 @@ export function CompareReceiptCard({
       {/* 9:16 Instagram Story Joint Thermal Receipt Frame */}
       <div
         ref={cardRef}
-        className={`relative flex aspect-[9/16] w-full flex-col justify-between overflow-hidden rounded-2xl px-4 py-4 shadow-lg ${theme.storyBackdropClass}`}
+        style={{ backgroundColor: theme.exportBgColor }}
+        className={`relative flex aspect-[9/16] w-full flex-col justify-between overflow-hidden rounded-2xl px-3.5 py-3.5 shadow-lg sm:px-4 sm:py-4 ${theme.storyBackdropClass}`}
       >
         {/* Top Story Meta Strip */}
         <div
@@ -231,55 +263,55 @@ export function CompareReceiptCard({
 
         {/* Thermal Paper Joint Receipt */}
         <article
-          className={`receipt-paper receipt-typography my-auto w-full px-3.5 py-3 ${theme.paperClass}`}
+          className={`receipt-paper receipt-typography my-auto w-full min-w-0 px-3 py-2.5 sm:px-3.5 sm:py-3 ${theme.paperClass}`}
         >
           {/* Joint Header */}
-          <header className="flex flex-col items-center text-center">
+          <header className="flex min-w-0 flex-col items-center text-center">
             <span
-              className={`mb-1 inline-flex items-center rounded px-2 py-0.5 text-[8.5px] font-semibold uppercase tracking-[0.16em] ${theme.badgeClass}`}
+              className={`mb-1 inline-flex items-center rounded px-2 py-0.5 text-[8px] font-semibold uppercase tracking-[0.16em] ${theme.badgeClass}`}
             >
               {receipt.duoArchetypeCode} • {relationLabel}
             </span>
-            <h2 className="text-[14px] font-bold uppercase tracking-[0.08em] leading-tight">
+            <h2 className="w-full break-words text-[13px] font-bold uppercase tracking-[0.06em] leading-tight sm:text-[14px]">
               {receipt.nameA} <span className="opacity-50">×</span>{" "}
               {receipt.nameB}
             </h2>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-receipt-muted">
+            <p className="mt-0.5 max-w-full truncate text-[9.5px] font-semibold uppercase tracking-[0.1em] text-receipt-muted sm:text-[10px]">
               {receipt.duoArchetype}
             </p>
           </header>
 
-          <hr className="receipt-divider my-2" />
+          <hr className="receipt-divider my-1.5 sm:my-2" />
 
           {/* Big Compatibility Score Badge + Verdict Stamp */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col">
-              <span className="text-[8.5px] font-semibold uppercase tracking-[0.14em] text-receipt-muted">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex shrink-0 flex-col">
+              <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-receipt-muted">
                 Vibe Match
               </span>
               <span
-                className={`text-3xl font-extrabold leading-none tracking-tight tabular-nums ${theme.accentTextClass}`}
+                className={`text-2xl font-extrabold leading-none tracking-tight tabular-nums sm:text-3xl ${theme.accentTextClass}`}
               >
                 {receipt.compatibilityScore}%
               </span>
             </div>
 
             <div
-              className={`-rotate-2 rounded-sm border-2 border-dashed px-2 py-1 text-center ${theme.badgeClass}`}
+              className={`min-w-0 -rotate-2 rounded-sm border-2 border-dashed px-2 py-1 text-center ${theme.badgeClass}`}
             >
-              <p className="text-[7.5px] font-semibold uppercase tracking-[0.16em] opacity-70">
+              <p className="text-[7px] font-semibold uppercase tracking-[0.14em] opacity-70">
                 Verdict Stamp
               </p>
-              <p className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] leading-tight">
+              <p className="break-words text-[9px] font-extrabold uppercase tracking-[0.06em] leading-tight sm:text-[9.5px]">
                 {receipt.verdictStamp}
               </p>
             </div>
           </div>
 
           {/* Shared Braincells Meter + Drama Risk */}
-          <div className="mt-2 grid grid-cols-2 gap-2 rounded-sm border border-dashed border-[color:var(--receipt-rule)] px-2 py-1.5">
-            <div className="flex flex-col gap-1">
-              <span className="text-[8px] font-semibold uppercase tracking-[0.12em] text-receipt-muted">
+          <div className="mt-1.5 grid grid-cols-2 gap-2 rounded-sm border border-dashed border-[color:var(--receipt-rule)] px-2 py-1.5 sm:mt-2">
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="truncate text-[7.5px] font-semibold uppercase tracking-[0.1em] text-receipt-muted">
                 Shared Braincells
               </span>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-current/15">
@@ -288,64 +320,68 @@ export function CompareReceiptCard({
                   style={{ width: `${receipt.sharedBraincellsPercent}%` }}
                 />
               </div>
-              <span className="truncate text-[8.5px] font-bold uppercase">
+              <span className="truncate text-[8px] font-bold uppercase sm:text-[8.5px]">
                 {receipt.sharedBraincellsLabel}
               </span>
             </div>
 
-            <div className="flex flex-col justify-between border-l border-dashed border-[color:var(--receipt-rule)] pl-2">
-              <span className="text-[8px] font-semibold uppercase tracking-[0.12em] text-receipt-muted">
+            <div className="flex min-w-0 flex-col justify-between border-l border-dashed border-[color:var(--receipt-rule)] pl-2">
+              <span className="truncate text-[7.5px] font-semibold uppercase tracking-[0.1em] text-receipt-muted">
                 Drama Risk
               </span>
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.06em]">
+              <span className="truncate text-[10px] font-extrabold uppercase tracking-[0.05em] tabular-nums sm:text-[11px]">
                 {receipt.dramaRisk.level} • {receipt.dramaRisk.percent}%
               </span>
-              <span className="truncate text-[8.5px] text-receipt-muted">
+              <span className="truncate text-[8px] text-receipt-muted sm:text-[8.5px]">
                 {receipt.dramaRisk.note}
               </span>
             </div>
           </div>
 
           {/* Order & Timestamp */}
-          <div className="mt-2 flex items-center justify-between text-[9px] uppercase tracking-[0.08em] text-receipt-muted">
-            <span>ORD #{receipt.orderNumber}</span>
-            <span>{receipt.timestamp}</span>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[8.5px] uppercase tracking-[0.08em] text-receipt-muted sm:mt-2 sm:text-[9px]">
+            <span className="shrink-0">ORD #{receipt.orderNumber}</span>
+            <span className="truncate text-right">{receipt.timestamp}</span>
           </div>
 
-          <hr className="receipt-divider my-2" />
+          <hr className="receipt-divider my-1.5 sm:my-2" />
 
           {/* Shared Line Items */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[8.5px] uppercase tracking-[0.1em] text-receipt-muted">
+            <div className="flex items-center justify-between text-[8px] uppercase tracking-[0.1em] text-receipt-muted sm:text-[8.5px]">
               <span>SHARED TAB</span>
               <span>AMT</span>
             </div>
             {receipt.items.map((item) => (
               <div
                 key={item.name}
-                className="flex items-baseline justify-between gap-2 text-[10.5px] leading-tight tabular-nums"
+                className="flex min-w-0 items-baseline justify-between gap-2 text-[10px] leading-tight tabular-nums sm:text-[10.5px]"
               >
-                <span className="truncate">
+                <span className="min-w-0 flex-1 truncate">
                   {item.qty}x {item.name}
                 </span>
-                <span className="shrink-0 font-medium">
+                <span className="shrink-0 text-right font-medium tabular-nums">
                   {formatMoney(item.qty * item.price)}
                 </span>
               </div>
             ))}
           </div>
 
-          <hr className="receipt-divider my-2" />
+          <hr className="receipt-divider my-1.5 sm:my-2" />
 
           {/* Totals */}
-          <div className="space-y-0.5 text-[10px] tabular-nums">
-            <div className="flex items-center justify-between text-receipt-muted">
+          <div className="space-y-0.5 text-[9.5px] tabular-nums sm:text-[10px]">
+            <div className="flex min-w-0 items-center justify-between gap-2 text-receipt-muted">
               <span>SUBTOTAL</span>
-              <span>{formatMoney(receipt.subtotal)}</span>
+              <span className="shrink-0 text-right tabular-nums">
+                {formatMoney(receipt.subtotal)}
+              </span>
             </div>
-            <div className="flex items-center justify-between text-receipt-muted">
-              <span className="truncate pr-2">{receipt.emotionalTaxLabel}</span>
-              <span className="shrink-0">
+            <div className="flex min-w-0 items-center justify-between gap-2 text-receipt-muted">
+              <span className="min-w-0 flex-1 truncate">
+                {receipt.emotionalTaxLabel}
+              </span>
+              <span className="shrink-0 text-right tabular-nums">
                 {formatMoney(receipt.emotionalTax)}
               </span>
             </div>
@@ -354,29 +390,31 @@ export function CompareReceiptCard({
           <hr className="receipt-divider-double my-1.5" />
 
           <div
-            className={`flex items-center justify-between text-xs font-bold uppercase tracking-[0.06em] tabular-nums ${theme.accentTextClass}`}
+            className={`flex items-center justify-between gap-2 text-[11.5px] font-bold uppercase tracking-[0.06em] tabular-nums sm:text-xs ${theme.accentTextClass}`}
           >
             <span>JOINT TOTAL</span>
-            <span>{formatMoney(receipt.totalCharge)}</span>
+            <span className="shrink-0 text-right tabular-nums">
+              {formatMoney(receipt.totalCharge)}
+            </span>
           </div>
 
           {/* Duo Roast Box */}
-          <div className={`mt-2 rounded-sm p-2 ${theme.roastBoxClass}`}>
-            <p className="text-[8.5px] font-bold uppercase tracking-[0.15em] opacity-75">
+          <div className={`mt-1.5 rounded-sm p-2 sm:mt-2 ${theme.roastBoxClass}`}>
+            <p className="text-[8px] font-bold uppercase tracking-[0.15em] opacity-75">
               Duo Roast
             </p>
-            <p className="mt-0.5 text-[10px] leading-[1.38]">
+            <p className="mt-0.5 break-words text-[9.5px] leading-[1.35] sm:text-[10px] sm:leading-[1.38]">
               {receipt.duoRoast}
             </p>
           </div>
 
-          <hr className="receipt-divider my-2" />
+          <hr className="receipt-divider my-1.5 sm:my-2" />
 
           {/* Inline SVG Barcode + Footer Tagline */}
           <div className="flex flex-col items-center">
             <svg
               viewBox="0 0 220 28"
-              className="h-6 w-40"
+              className="h-5 w-36 sm:h-6 sm:w-40"
               shapeRendering="crispEdges"
               role="img"
               aria-label={`Duo receipt barcode ${receipt.orderNumber}`}
@@ -392,7 +430,7 @@ export function CompareReceiptCard({
                 />
               ))}
             </svg>
-            <p className="mt-1 text-center text-[9.5px] italic text-receipt-muted">
+            <p className="mt-1 break-words text-center text-[9px] italic text-receipt-muted sm:text-[9.5px]">
               &ldquo;{receipt.footerTagline}&rdquo;
             </p>
           </div>
@@ -415,7 +453,7 @@ export function CompareReceiptCard({
           disabled={isExporting}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-semibold uppercase tracking-[0.12em] text-background transition-opacity hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             {isExporting ? "Rendering 9:16 PNG..." : "Save for IG Story"}
           </span>
@@ -423,10 +461,10 @@ export function CompareReceiptCard({
 
         <button
           type="button"
-          onClick={onRegenerate}
+          onClick={handleRegenerateClick}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-4 text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-colors hover:bg-black/[0.03] active:scale-[0.99]"
         >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Regenerate Roast</span>
         </button>
 
@@ -446,15 +484,15 @@ export function CompareReceiptCard({
           role="dialog"
           aria-modal="true"
           aria-label="Instagram Story Duo PNG Preview"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/80 p-4 backdrop-blur-xs"
           onClick={() => setPreviewDataUrl(null)}
         >
           <div
-            className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4 shadow-2xl"
+            className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-2xl border border-border-subtle bg-surface p-4 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-foreground">
                   Ready for Instagram Stories
                 </h3>
@@ -466,7 +504,7 @@ export function CompareReceiptCard({
                 type="button"
                 onClick={() => setPreviewDataUrl(null)}
                 aria-label="Close preview"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle text-foreground hover:bg-black/[0.04]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle text-foreground transition-colors hover:bg-black/[0.04] active:scale-[0.97]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -477,16 +515,16 @@ export function CompareReceiptCard({
               <img
                 src={previewDataUrl}
                 alt={`ResitVibe ${receipt.nameA} and ${receipt.nameB} 9:16 duo receipt`}
-                className="mx-auto max-h-[62dvh] w-auto object-contain select-auto"
+                className="mx-auto max-h-[58dvh] w-auto object-contain select-auto"
               />
             </div>
 
             <button
               type="button"
               onClick={handleDirectDownload}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-semibold uppercase tracking-[0.12em] text-background transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-semibold uppercase tracking-[0.12em] text-background transition-opacity hover:opacity-90 active:scale-[0.99]"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Download PNG</span>
             </button>
           </div>

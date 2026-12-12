@@ -110,7 +110,13 @@ export default function Home() {
   }, [pack, classicAnswers, classicVariant, yearEndAnswers, yearEndVariant]);
 
   const compareReceipt = useMemo(() => {
-    if (!hasGeneratedCompare) return null;
+    if (
+      !hasGeneratedCompare ||
+      !compareInput.nameA.trim() ||
+      !compareInput.nameB.trim()
+    ) {
+      return null;
+    }
     return generateCompareReceipt(compareInput, compareVariant);
   }, [hasGeneratedCompare, compareInput, compareVariant]);
 
@@ -139,6 +145,13 @@ export default function Home() {
       setYearEndVariant((prev) => prev + 1);
     } else {
       setClassicVariant((prev) => prev + 1);
+    }
+  };
+
+  const handleCompareChange = (next: CompareInput) => {
+    setCompareInput(next);
+    if (!next.nameA.trim() || !next.nameB.trim()) {
+      setHasGeneratedCompare(false);
     }
   };
 
@@ -182,7 +195,7 @@ export default function Home() {
             </div>
 
             {proUnlocked ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-700/25 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-900">
+              <span className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-emerald-700/25 bg-emerald-500/15 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-900">
                 <Unlock className="h-3 w-3" aria-hidden="true" />
                 Pro Active
               </span>
@@ -193,7 +206,7 @@ export default function Home() {
                   setRequestedThemeId(null);
                   setProModalOpen(true);
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-700/25 bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-amber-900 transition-colors hover:bg-amber-500/25"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-amber-700/25 bg-amber-500/15 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-amber-900 transition-colors hover:bg-amber-500/25 active:scale-[0.98]"
               >
                 <Lock className="h-3 w-3" aria-hidden="true" />
                 Pro Themes
@@ -346,7 +359,7 @@ export default function Home() {
         {mode === "compare" ? (
           <CompareForm
             value={compareInput}
-            onChange={setCompareInput}
+            onChange={handleCompareChange}
             onGenerate={handleGenerateCompare}
             inviteFromName={inviteFromName}
           />

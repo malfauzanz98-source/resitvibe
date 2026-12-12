@@ -28,23 +28,25 @@ async function copyTextWithFallback(text: string): Promise<boolean> {
   }
 
   if (typeof document === "undefined") return false;
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  textarea.setAttribute("readonly", "");
-  textarea.style.position = "fixed";
-  textarea.style.opacity = "0";
-  textarea.style.pointerEvents = "none";
-  document.body.appendChild(textarea);
-  textarea.select();
-  textarea.setSelectionRange(0, text.length);
-
+  let textarea: HTMLTextAreaElement | null = null;
   let copied = false;
   try {
+    textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    textarea.style.pointerEvents = "none";
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
     copied = document.execCommand("copy");
   } catch {
     copied = false;
   } finally {
-    document.body.removeChild(textarea);
+    if (textarea && textarea.parentNode) {
+      textarea.parentNode.removeChild(textarea);
+    }
   }
   return copied;
 }
@@ -129,10 +131,10 @@ export function CompareForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex w-full flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs"
+      className="flex w-full min-w-0 flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs"
     >
       {inviteFromName ? (
-        <div className="rounded-xl border border-dashed border-foreground/30 bg-background px-3 py-2.5 text-xs text-foreground">
+        <div className="break-words rounded-xl border border-dashed border-foreground/30 bg-background px-3 py-2.5 text-xs text-foreground">
           <span className="font-bold">{inviteFromName}</span> challenged you to
           a 2 Friends receipt! Enter your name and vibe below.
         </div>

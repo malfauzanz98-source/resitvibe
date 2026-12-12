@@ -13,7 +13,11 @@ function getMetadataBase(): URL {
   const raw = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
   if (!raw) return new URL("http://localhost:3000");
   try {
-    return new URL(raw);
+    const parsed = new URL(raw);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed;
+    }
+    return new URL("http://localhost:3000");
   } catch {
     return new URL("http://localhost:3000");
   }
@@ -73,11 +77,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2 px-4 py-5 text-center">
             <nav
               aria-label="Legal and support"
-              className="flex items-center justify-center gap-4 text-[11px] font-medium uppercase tracking-[0.12em] text-muted"
+              className="flex flex-wrap items-center justify-center gap-1 text-[11px] font-medium uppercase tracking-[0.12em] text-muted"
             >
               <Link
                 href="/privacy"
-                className="py-1 transition-colors hover:text-foreground"
+                className="inline-flex min-h-11 items-center rounded-lg px-2.5 transition-colors hover:text-foreground"
               >
                 Privacy
               </Link>
@@ -86,7 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
               <Link
                 href="/terms"
-                className="py-1 transition-colors hover:text-foreground"
+                className="inline-flex min-h-11 items-center rounded-lg px-2.5 transition-colors hover:text-foreground"
               >
                 Terms
               </Link>
@@ -95,7 +99,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
               <Link
                 href="/contact"
-                className="py-1 transition-colors hover:text-foreground"
+                className="inline-flex min-h-11 items-center rounded-lg px-2.5 transition-colors hover:text-foreground"
               >
                 Contact
               </Link>

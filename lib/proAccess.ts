@@ -1,6 +1,7 @@
 export const PRO_STORAGE_KEY = "resitvibe_pro_unlocked";
 
 const FALLBACK_KOFI_URL = "https://ko-fi.com/resitvibe";
+const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
 
 export interface ProVerifyResult {
   ok: boolean;
@@ -10,7 +11,16 @@ export interface ProVerifyResult {
 
 export function getKofiUrl(): string {
   const configured = (process.env.NEXT_PUBLIC_KOFI_URL ?? "").trim();
-  return configured.length > 0 ? configured : FALLBACK_KOFI_URL;
+  if (!configured) return FALLBACK_KOFI_URL;
+  try {
+    const parsed = new URL(configured);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return FALLBACK_KOFI_URL;
+  } catch {
+    return FALLBACK_KOFI_URL;
+  }
 }
 
 export function isProUnlocked(): boolean {
@@ -46,8 +56,8 @@ export async function sha256Hex(value: string): Promise<string> {
 export async function verifyAndUnlockProCode(
   rawCode: string
 ): Promise<ProVerifyResult> {
-  const trimmed = rawCode.trim();
-  if (!trimmed) {
+  const normalizedCode = rawCode.trim().toUpperCase();
+  if (!normalizedCode) {
     return {
       ok: false,
       reason: "empty",
@@ -59,7 +69,7 @@ export async function verifyAndUnlockProCode(
     .trim()
     .toLowerCase();
 
-  if (!expectedHash) {
+  if (!expectedHash || !SHA256_HEX_PATTERN.test(expectedHash)) {
     return {
       ok: false,
       reason: "not-configured",
@@ -78,13 +88,9 @@ export async function verifyAndUnlockProCode(
   }
 
   try {
-    const exactHash = await sha256Hex(trimmed);
-    const upperHash =
-      trimmed === trimmed.toUpperCase()
-        ? exactHash
-        : await sha256Hex(trimmed.toUpperCase());
+    const codeHash = await sha256Hex(normalizedCode);
 
-    if (exactHash === expectedHash || upperHash === expectedHash) {
+    if (codeHash === expectedHash) {
       setProUnlocked(true);
       return {
         ok: true,

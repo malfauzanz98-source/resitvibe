@@ -48,6 +48,7 @@ export interface ReceiptTheme {
   name: string;
   isPro: boolean;
   description: string;
+  exportBgColor: string;
   storyBackdropClass: string;
   paperClass: string;
   badgeClass: string;
@@ -709,6 +710,7 @@ export const RECEIPT_THEMES: Record<ReceiptThemeId, ReceiptTheme> = {
     name: "Classic",
     isPro: false,
     description: "Original warm thermal paper",
+    exportBgColor: "#dcd8cd",
     storyBackdropClass:
       "bg-gradient-to-b from-[#e8e5dc] via-[#dcd8cd] to-[#cfcabd]",
     paperClass:
@@ -718,7 +720,7 @@ export const RECEIPT_THEMES: Record<ReceiptThemeId, ReceiptTheme> = {
     roastBoxClass:
       "border border-dashed border-[#161616]/35 bg-[#161616]/[0.03] text-[#161616]",
     accentTextClass: "text-[#161616]",
-    watermarkClass: "text-[#161616]/45",
+    watermarkClass: "text-[#161616]/55",
     barcodeColor: "#161616",
     swatchClass: "bg-[#fcfbf7] border-[#d6d1c4]",
   },
@@ -727,6 +729,7 @@ export const RECEIPT_THEMES: Record<ReceiptThemeId, ReceiptTheme> = {
     name: "Midnight Thermal",
     isPro: true,
     description: "Inverted dark thermal stock",
+    exportBgColor: "#111116",
     storyBackdropClass:
       "bg-gradient-to-b from-[#09090b] via-[#111116] to-[#18181f]",
     paperClass:
@@ -736,7 +739,7 @@ export const RECEIPT_THEMES: Record<ReceiptThemeId, ReceiptTheme> = {
     roastBoxClass:
       "border border-dashed border-[#f4f4f0]/30 bg-[#f4f4f0]/[0.05] text-[#f4f4f0]",
     accentTextClass: "text-[#f4f4f0]",
-    watermarkClass: "text-[#f4f4f0]/45",
+    watermarkClass: "text-[#f4f4f0]/60",
     barcodeColor: "#f4f4f0",
     swatchClass: "bg-[#141418] border-[#3f3f46]",
   },
@@ -745,6 +748,7 @@ export const RECEIPT_THEMES: Record<ReceiptThemeId, ReceiptTheme> = {
     name: "Cyber Mint",
     isPro: true,
     description: "CRT terminal mint paper",
+    exportBgColor: "#08382e",
     storyBackdropClass:
       "bg-gradient-to-b from-[#062922] via-[#08382e] to-[#05201b]",
     paperClass:
@@ -754,7 +758,7 @@ export const RECEIPT_THEMES: Record<ReceiptThemeId, ReceiptTheme> = {
     roastBoxClass:
       "border border-dashed border-[#062c22]/35 bg-[#10b981]/10 text-[#062c22]",
     accentTextClass: "text-[#064e3b]",
-    watermarkClass: "text-[#062c22]/50",
+    watermarkClass: "text-[#a7f3d0]/70",
     barcodeColor: "#062c22",
     swatchClass: "bg-[#e8fff6] border-[#6ee7b7]",
   },
@@ -763,6 +767,7 @@ export const RECEIPT_THEMES: Record<ReceiptThemeId, ReceiptTheme> = {
     name: "Gold VIP",
     isPro: true,
     description: "Warm champagne VIP stock",
+    exportBgColor: "#2c2214",
     storyBackdropClass:
       "bg-gradient-to-b from-[#1f1910] via-[#2c2214] to-[#17120b]",
     paperClass:
@@ -772,7 +777,7 @@ export const RECEIPT_THEMES: Record<ReceiptThemeId, ReceiptTheme> = {
     roastBoxClass:
       "border border-dashed border-[#855f16]/40 bg-[#d4a017]/10 text-[#261b08]",
     accentTextClass: "text-[#5c4009]",
-    watermarkClass: "text-[#261b08]/45",
+    watermarkClass: "text-[#f5dfa0]/70",
     barcodeColor: "#261b08",
     swatchClass: "bg-[#fbf3dc] border-[#d4a017]",
   },

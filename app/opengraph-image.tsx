@@ -162,7 +162,6 @@ export default function OpenGraphImage() {
             display: "flex",
             flexDirection: "column",
             width: 420,
-            filter: "drop-shadow(0 20px 30px rgba(20, 20, 19, 0.16))",
           }}
         >
           {/* Serrated Top Edge */}
@@ -183,6 +182,7 @@ export default function OpenGraphImage() {
               background: "#fcfbf7",
               padding: "26px 28px",
               color: "#161616",
+              boxShadow: "0 18px 36px rgba(20, 20, 19, 0.14)",
             }}
           >
             <div

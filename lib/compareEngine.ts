@@ -459,8 +459,16 @@ function roundCurrency(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+function cleanNameInput(raw: string): string {
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 24);
+}
+
 function sanitizeDisplayName(raw: string, fallback: string): string {
-  const cleaned = raw.trim().replace(/\s+/g, " ").slice(0, 24);
+  const cleaned = cleanNameInput(raw);
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
@@ -684,7 +692,7 @@ export function buildCompareInviteUrl(
 ): string {
   const search = new URLSearchParams();
   search.set("m", "compare");
-  const trimmedName = params.nameA.trim().slice(0, 24);
+  const trimmedName = cleanNameInput(params.nameA);
   if (trimmedName) {
     search.set("a", trimmedName);
   }
@@ -713,28 +721,32 @@ export function buildCompareInviteUrl(
 export function parseCompareInviteParams(
   search: string | URLSearchParams
 ): ParsedCompareInvite | null {
-  const params =
-    typeof search === "string" ? new URLSearchParams(search) : search;
+  try {
+    const params =
+      typeof search === "string" ? new URLSearchParams(search) : search;
 
-  if (params.get("m") !== "compare") {
+    if (params.get("m") !== "compare") {
+      return null;
+    }
+
+    const rawRelation = params.get("r");
+    const relation: CompareRelation =
+      rawRelation === "couple" ? "couple" : "bestie";
+
+    const rawVibeA = params.get("va") ?? "";
+    const vibeA: CompareVibeId = isValidCompareVibe(rawVibeA)
+      ? rawVibeA
+      : "pure-chaos";
+
+    const nameA = cleanNameInput(params.get("a") ?? "");
+
+    return {
+      mode: "compare",
+      nameA,
+      relation,
+      vibeA,
+    };
+  } catch {
     return null;
   }
-
-  const rawRelation = params.get("r");
-  const relation: CompareRelation =
-    rawRelation === "couple" ? "couple" : "bestie";
-
-  const rawVibeA = params.get("va") ?? "";
-  const vibeA: CompareVibeId = isValidCompareVibe(rawVibeA)
-    ? rawVibeA
-    : "pure-chaos";
-
-  const nameA = (params.get("a") ?? "").trim().slice(0, 24);
-
-  return {
-    mode: "compare",
-    nameA,
-    relation,
-    vibeA,
-  };
 }

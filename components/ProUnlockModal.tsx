@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ExternalLink, KeyRound, Lock, Sparkles, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  KeyRound,
+  Lock,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { getKofiUrl, verifyAndUnlockProCode } from "@/lib/proAccess";
 import { RECEIPT_THEMES, ReceiptThemeId } from "@/lib/roastEngine";
 
@@ -28,6 +35,16 @@ export function ProUnlockModal({
   }>({ type: "idle", message: "" });
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const handleClose = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setStatus({ type: "idle", message: "" });
+    setIsVerifying(false);
+    onClose();
+  }, [onClose]);
+
   useEffect(() => {
     return () => {
       if (closeTimerRef.current) {
@@ -40,12 +57,12 @@ export function ProUnlockModal({
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onClose();
+        handleClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+  }, [open, handleClose]);
 
   if (!open) return null;
 
@@ -87,11 +104,11 @@ export function ProUnlockModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="pro-unlock-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 backdrop-blur-xs"
+      onClick={handleClose}
     >
       <div
-        className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4 shadow-2xl"
+        className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col gap-4 overflow-y-auto rounded-2xl border border-border-subtle bg-surface p-4 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
@@ -116,9 +133,9 @@ export function ProUnlockModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close Pro unlock modal"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle text-foreground hover:bg-black/[0.04]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle text-foreground transition-colors hover:bg-black/[0.04] active:scale-[0.97]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -132,14 +149,14 @@ export function ProUnlockModal({
             return (
               <div
                 key={id}
-                className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center ${
+                className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center ${
                   isHighlighted
                     ? "border-foreground bg-background"
                     : "border-border-subtle bg-background/60"
                 }`}
               >
                 <span
-                  className={`h-5 w-5 rounded-full border ${theme.swatchClass}`}
+                  className={`h-5 w-5 shrink-0 rounded-full border ${theme.swatchClass}`}
                   aria-hidden="true"
                 />
                 <span className="text-[10px] font-semibold leading-tight text-foreground">
@@ -205,7 +222,7 @@ export function ProUnlockModal({
           <button
             type="submit"
             disabled={isVerifying || status.type === "success"}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-4 text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-colors hover:border-foreground/50 hover:bg-black/[0.02] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-4 text-xs font-semibold uppercase tracking-[0.12em] text-foreground transition-colors hover:border-foreground/50 hover:bg-black/[0.02] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isVerifying
               ? "Verifying Code..."
