@@ -1,26 +1,191 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f4f0;
+  --foreground: #141413;
+  --surface: #ffffff;
+  --border-subtle: #e4e2da;
+  --muted: #64635d;
+
+  /* Thermal receipt tokens */
+  --receipt-paper: #fcfbf7;
+  --receipt-ink: #161616;
+  --receipt-ink-muted: #575651;
+  --receipt-rule: rgba(22, 22, 22, 0.28);
+  --receipt-tooth: 12px;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-border-subtle: var(--border-subtle);
+  --color-muted: var(--muted);
+  --color-receipt-paper: var(--receipt-paper);
+  --color-receipt-ink: var(--receipt-ink);
+  --color-receipt-muted: var(--receipt-ink-muted);
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo,
+    Monaco, Consolas, monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-mono);
+    -webkit-tap-highlight-color: transparent;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Complete thermal paper surface with pure-CSS serrated top and bottom edges */
+  .receipt-paper {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--receipt-paper);
+    background-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.35) 16%,
+      transparent 52%,
+      rgba(20, 18, 14, 0.025) 84%,
+      transparent 100%
+    );
+    color: var(--receipt-ink);
+    filter: drop-shadow(0 12px 24px rgba(17, 17, 15, 0.12))
+      drop-shadow(0 2px 6px rgba(17, 17, 15, 0.06));
+  }
+
+  /* Pure-CSS serrated edges (CORS-safe for PNG export, works over any Story backdrop) */
+  .receipt-serrated {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .receipt-paper::before,
+  .receipt-paper::after,
+  .receipt-serrated::before,
+  .receipt-serrated::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(var(--receipt-tooth) / 2);
+    pointer-events: none;
+    background-repeat: repeat-x;
+    background-size: var(--receipt-tooth) var(--receipt-tooth);
+  }
+
+  .receipt-paper::before,
+  .receipt-serrated::before {
+    top: calc((var(--receipt-tooth) / -2) + 0.5px);
+    background-position: center bottom;
+    background-image:
+      linear-gradient(45deg, var(--receipt-paper) 25%, transparent 25.5%),
+      linear-gradient(-45deg, var(--receipt-paper) 25%, transparent 25.5%);
+  }
+
+  .receipt-paper::after,
+  .receipt-serrated::after {
+    bottom: calc((var(--receipt-tooth) / -2) + 0.5px);
+    background-position: center top;
+    background-image:
+      linear-gradient(135deg, var(--receipt-paper) 25%, transparent 25.5%),
+      linear-gradient(-135deg, var(--receipt-paper) 25%, transparent 25.5%);
+  }
+
+  /* Standalone serrated edge strips for explicit DOM composition */
+  .receipt-edge-top,
+  .receipt-edge-bottom {
+    display: block;
+    width: 100%;
+    height: calc(var(--receipt-tooth) / 2);
+    flex-shrink: 0;
+    pointer-events: none;
+    background-repeat: repeat-x;
+    background-size: var(--receipt-tooth) var(--receipt-tooth);
+  }
+
+  .receipt-edge-top {
+    background-position: center bottom;
+    background-image:
+      linear-gradient(45deg, var(--receipt-paper) 25%, transparent 25.5%),
+      linear-gradient(-45deg, var(--receipt-paper) 25%, transparent 25.5%);
+  }
+
+  .receipt-edge-bottom {
+    background-position: center top;
+    background-image:
+      linear-gradient(135deg, var(--receipt-paper) 25%, transparent 25.5%),
+      linear-gradient(-135deg, var(--receipt-paper) 25%, transparent 25.5%);
+  }
+
+  /* Pure-CSS thermal printer rule dividers */
+  .receipt-divider {
+    border: 0;
+    border-top: 1px dashed var(--receipt-rule);
+    height: 0;
+    width: 100%;
+  }
+
+  .receipt-divider-double {
+    border: 0;
+    border-top: 3px double var(--receipt-rule);
+    height: 0;
+    width: 100%;
+  }
+
+  /* Crisp thermal receipt typography */
+  .receipt-typography {
+    font-family: var(--font-mono);
+    color: var(--receipt-ink);
+    font-variant-numeric: tabular-nums;
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0, "tnum" 1;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .receipt-heading {
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .receipt-meta {
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: var(--receipt-ink-muted);
+  }
+
+  .receipt-row {
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .receipt-total {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
 }
