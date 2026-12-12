@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
+import Link from "next/link";
 import "./globals.css";
 
 const jetbrainsMono = JetBrains_Mono({
@@ -8,7 +9,18 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
 });
 
+function getMetadataBase(): URL {
+  const raw = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
+  if (!raw) return new URL("http://localhost:3000");
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: getMetadataBase(),
   title: {
     default: "ResitVibe — 9:16 Thermal Receipt Generator for Instagram Stories",
     template: "%s | ResitVibe",
@@ -55,7 +67,44 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${jetbrainsMono.variable} h-full antialiased`}>
       <body className="min-h-dvh flex flex-col bg-background text-foreground font-mono">
-        {children}
+        <div className="flex flex-1 flex-col">{children}</div>
+
+        <footer className="w-full border-t border-dashed border-border-subtle">
+          <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2 px-4 py-5 text-center">
+            <nav
+              aria-label="Legal and support"
+              className="flex items-center justify-center gap-4 text-[11px] font-medium uppercase tracking-[0.12em] text-muted"
+            >
+              <Link
+                href="/privacy"
+                className="py-1 transition-colors hover:text-foreground"
+              >
+                Privacy
+              </Link>
+              <span aria-hidden="true" className="opacity-40">
+                •
+              </span>
+              <Link
+                href="/terms"
+                className="py-1 transition-colors hover:text-foreground"
+              >
+                Terms
+              </Link>
+              <span aria-hidden="true" className="opacity-40">
+                •
+              </span>
+              <Link
+                href="/contact"
+                className="py-1 transition-colors hover:text-foreground"
+              >
+                Contact
+              </Link>
+            </nav>
+            <p className="text-[10px] uppercase tracking-[0.12em] text-muted/80">
+              ResitVibe • Runs locally in your browser
+            </p>
+          </div>
+        </footer>
       </body>
     </html>
   );
